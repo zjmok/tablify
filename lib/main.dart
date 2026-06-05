@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 
 void main() {
   runApp(const MdToolsApp());
@@ -72,6 +73,7 @@ class _ConverterPageState extends State<ConverterPage> {
   final TextEditingController _outputController = TextEditingController();
   String? _statusMessage;
   ConversionMode _mode = ConversionMode.sheetToMarkdown;
+  bool _showPreview = false;
 
   @override
   void dispose() {
@@ -246,23 +248,58 @@ class _ConverterPageState extends State<ConverterPage> {
               ),
             ],
             const SizedBox(height: 12),
-            Text(_mode == ConversionMode.sheetToMarkdown
-                ? '输出（Markdown 表格）'
-                : '输出（格式化 Markdown）'),
+            Row(
+              children: <Widget>[
+                Text(_mode == ConversionMode.sheetToMarkdown
+                    ? '输出（Markdown 表格）'
+                    : '输出（格式化 Markdown）'),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => setState(() => _showPreview = false),
+                  child: Text(
+                    '源代码',
+                    style: TextStyle(
+                      fontWeight: _showPreview ? FontWeight.normal : FontWeight.bold,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _showPreview = true),
+                  child: Text(
+                    '预览',
+                    style: TextStyle(
+                      fontWeight: _showPreview ? FontWeight.bold : FontWeight.normal,
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
             Expanded(
-              child: TextField(
-                controller: _outputController,
-                maxLines: null,
-                expands: true,
-                textAlignVertical: TextAlignVertical.top,
-                decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
-                  hintText: _mode == ConversionMode.sheetToMarkdown
-                      ? '转换结果会显示在这里'
-                      : '格式化结果会显示在这里',
-                ),
-              ),
+              child: _showPreview && _outputController.text.isNotEmpty
+                  ? Container(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Theme.of(context).colorScheme.outline),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Markdown(
+                        data: _outputController.text,
+                        selectable: true,
+                        padding: const EdgeInsets.all(12),
+                      ),
+                    )
+                  : TextField(
+                      controller: _outputController,
+                      maxLines: null,
+                      expands: true,
+                      textAlignVertical: TextAlignVertical.top,
+                      decoration: InputDecoration(
+                        border: const OutlineInputBorder(),
+                        hintText: _mode == ConversionMode.sheetToMarkdown
+                            ? '转换结果会显示在这里'
+                            : '格式化结果会显示在这里',
+                      ),
+                    ),
             ),
           ],
         ),
