@@ -5,8 +5,27 @@ void main() {
   runApp(const Gsheets2MdApp());
 }
 
-class Gsheets2MdApp extends StatelessWidget {
+class Gsheets2MdApp extends StatefulWidget {
   const Gsheets2MdApp({super.key});
+
+  @override
+  State<Gsheets2MdApp> createState() => _Gsheets2MdAppState();
+}
+
+class _Gsheets2MdAppState extends State<Gsheets2MdApp> {
+  ThemeMode _themeMode = ThemeMode.system;
+
+  void _toggleTheme() {
+    setState(() {
+      if (_themeMode == ThemeMode.light) {
+        _themeMode = ThemeMode.dark;
+      } else if (_themeMode == ThemeMode.dark) {
+        _themeMode = ThemeMode.light;
+      } else {
+        _themeMode = ThemeMode.dark;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,13 +35,31 @@ class Gsheets2MdApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
       ),
-      home: const ConverterPage(),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.indigo,
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+      ),
+      themeMode: _themeMode,
+      home: ConverterPage(
+        themeMode: _themeMode,
+        onToggleTheme: _toggleTheme,
+      ),
     );
   }
 }
 
 class ConverterPage extends StatefulWidget {
-  const ConverterPage({super.key});
+  final ThemeMode themeMode;
+  final VoidCallback onToggleTheme;
+
+  const ConverterPage({
+    super.key,
+    required this.themeMode,
+    required this.onToggleTheme,
+  });
 
   @override
   State<ConverterPage> createState() => _ConverterPageState();
@@ -85,9 +122,17 @@ class _ConverterPageState extends State<ConverterPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = widget.themeMode == ThemeMode.dark;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Google 表格转 Markdown'),
+        actions: <Widget>[
+          IconButton(
+            onPressed: widget.onToggleTheme,
+            icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+            tooltip: isDark ? '切换到亮色模式' : '切换到暗色模式',
+          ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
