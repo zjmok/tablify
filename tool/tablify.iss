@@ -1,7 +1,7 @@
-; Inno Setup 脚本 — md_tools Windows 安装包
+; Inno Setup 脚本 — tablify Windows 安装包
 ;
 ; 使用方式:
-;   iscc /dAppVersion=1.0.0 /dMySourcePath="build\windows\x64\runner\Release" tool\md_tools.iss
+;   iscc /dAppVersion=1.0.0 /dMySourcePath="build\windows\x64\runner\Release" tool\tablify.iss
 ;
 ; 或在 release_installer.dart 中自动调用。
 
@@ -9,9 +9,9 @@
 ; AppVersion    : 版本号，如 1.0.0
 ; MySourcePath  : Flutter build 产物路径
 
-#define MyAppName "md_tools"
-#define MyAppExeName "md_tools.exe"
-#define MyAppPublisher "md_tools"
+#define MyAppName "tablify"
+#define MyAppExeName "tablify.exe"
+#define MyAppPublisher "tablify"
 
 [Setup]
 AppName={#MyAppName}
@@ -20,7 +20,7 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 OutputDir={#ProjectRoot}\release
-OutputBaseFilename=md_tools-windows-x64-setup
+OutputBaseFilename=tablify-windows-x64-setup
 SourceDir={#MySourcePath}
 SetupIconFile={#ProjectRoot}\windows\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}

@@ -9,7 +9,7 @@
 | `build.dart` | 本地开发构建（analyze / test / build） |
 | `release_zip.dart` | Release 压缩包发布 |
 | `release_installer.dart` | Release 安装包发布 |
-| `md_tools.iss` | Inno Setup 模板（Windows 安装包配置） |
+| `tablify.iss` | Inno Setup 模板（Windows 安装包配置） |
 
 ## 通用选项
 
@@ -55,9 +55,9 @@ dart run tool/release_zip.dart --all
 
 | 平台 | 文件 |
 |------|------|
-| Windows | `release/md_tools-windows-x64.zip` |
-| macOS | `release/md_tools-macos-x64.tar.gz` |
-| Linux | `release/md_tools-linux-x64.tar.gz` |
+| Windows | `release/tablify-windows-x64.zip` |
+| macOS | `release/tablify-macos-x64.tar.gz` |
+| Linux | `release/tablify-linux-x64.tar.gz` |
 
 ### release_installer.dart — 安装包发布
 
@@ -69,15 +69,15 @@ dart run tool/release_installer.dart
 
 | 平台 | 产出 | 依赖 |
 |------|------|------|
-| Windows | `release/md_tools-windows-x64-setup.exe` | [Inno Setup](https://jrsoftware.org/isdl.php) `iscc.exe` |
-| macOS | `release/md_tools-macos-x64.dmg` | `hdiutil`（系统内置） |
+| Windows | `release/tablify-windows-x64-setup.exe` | [Inno Setup](https://jrsoftware.org/isdl.php) `iscc.exe` |
+| macOS | `release/tablify-macos-x64.dmg` | `hdiutil`（系统内置） |
 | Linux | 不提供安装包 | — |
 
 #### Inno Setup （Windows 安装包）
 
 **安装**：从 [jrsoftware.org](https://jrsoftware.org/isdl.php) 下载并安装，主程序为 `ISCC.exe`（命令行编译器）。
 
-**脚本配置**（`tool/md_tools.iss`）概要：
+**脚本配置**（`tool/tablify.iss`）概要：
 
 | 配置项 | 说明 |
 |--------|------|
@@ -93,7 +93,7 @@ dart run tool/release_installer.dart
 
 脚本通过 `release_installer.dart` 调用：
 ```
-iscc /dAppVersion=1.0.0 /dMySourcePath=<绝对路径> /dProjectRoot=<项目根目录> tool\md_tools.iss
+iscc /dAppVersion=1.0.0 /dMySourcePath=<绝对路径> /dProjectRoot=<项目根目录> tool\tablify.iss
 ```
 
 > 若 Inno Setup 安装在非默认路径，脚本会自动搜索常见位置。也可将 `ISCC.exe` 所在目录加入系统 PATH。或加到 `releasee_installer.dart` 脚本的 `_findIscc`。

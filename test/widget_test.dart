@@ -7,11 +7,11 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:md_tools/main.dart';
+import 'package:tablify/main.dart';
 
 void main() {
   testWidgets('render converter page', (WidgetTester tester) async {
-    await tester.pumpWidget(const MdToolsApp());
+    await tester.pumpWidget(const TablifyApp());
     await tester.pump();
 
     expect(find.text('Markdown Tools'), findsOneWidget);

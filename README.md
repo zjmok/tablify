@@ -1,4 +1,4 @@
-# md_tools
+# tablify
 
 将 TSV（Tab 分隔）或 CSV（逗号分隔）格式文本转换为 Markdown 表格，并支持 Markdown 格式化的 Flutter 桌面工具。
 已支持 `Windows`、`macOS`、`Linux` 三个平台。
@@ -44,7 +44,7 @@ fvm flutter build linux --debug
 
 ## 构建产物路径
 
-`build/windows/x64/runner/Debug/md_tools.exe`
+`build/windows/x64/runner/Debug/tablify.exe`
 
 ## 项目结构
 

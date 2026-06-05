@@ -9,10 +9,10 @@ import 'dart:io';
 ///   dart run tool/release_installer.dart --flutter=fvm
 ///
 /// Windows (需安装 Inno Setup):
-///   → release/md_tools-windows-x64-setup.exe
+///   → release/tablify-windows-x64-setup.exe
 ///
 /// macOS:
-///   → release/md_tools-macos-x64.dmg
+///   → release/tablify-macos-x64.dmg
 ///
 /// Linux:
 ///   不提供安装包，提示使用 release_zip.dart
@@ -115,7 +115,7 @@ Future<void> _buildWindowsInstaller(List<String> args) async {
       '/dAppVersion=1.0.0',
       '/dMySourcePath=$sourceDir',
       '/dProjectRoot=$projectRoot',
-      'tool${Platform.pathSeparator}md_tools.iss',
+      'tool${Platform.pathSeparator}tablify.iss',
     ],
   );
   stdout.write(result.stdout);
@@ -159,8 +159,8 @@ Future<void> _buildMacOSDmg(List<String> args) async {
   await _exec(flutterCmd, ['build', 'macos', '--release']);
 
   const sourceDir = 'build/macos/Build/Products/Release';
-  const appName = 'md_tools.app';
-  const dmgName = 'release/md_tools-macos-x64.dmg';
+  const appName = 'tablify.app';
+  const dmgName = 'release/tablify-macos-x64.dmg';
   const appPath = '$sourceDir/$appName';
 
   if (!await Directory(appPath).exists()) {
@@ -177,7 +177,7 @@ Future<void> _buildMacOSDmg(List<String> args) async {
   // hdiutil 生成压缩 DMG
   await _exec('hdiutil', [
     'create',
-    '-volname', 'md_tools',
+    '-volname', 'tablify',
     '-srcfolder', stagingDir,
     '-ov',
     '-format', 'UDZO',

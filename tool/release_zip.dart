@@ -11,9 +11,9 @@ import 'dart:io';
 ///
 /// 产出目录: release/ (gitignore 自动忽略)
 ///
-/// Windows → release/md_tools-windows-x64.zip
-/// macOS   → release/md_tools-macos-x64.tar.gz
-/// Linux   → release/md_tools-linux-x64.tar.gz
+/// Windows → release/tablify-windows-x64.zip
+/// macOS   → release/tablify-macos-x64.tar.gz
+/// Linux   → release/tablify-linux-x64.tar.gz
 Future<void> main(List<String> args) async {
   final flutterCmd = _resolveFlutterCmd(args);
   final buildAll = args.contains('--all');
@@ -92,7 +92,7 @@ Future<void> _package(String platform) async {
 /// 使用系统内置的 PowerShell Compress-Archive，无需额外工具。
 Future<void> _packageWindows() async {
   const sourceDir = r'build\windows\x64\runner\Release';
-  const output = r'release\md_tools-windows-x64.zip';
+  const output = r'release\tablify-windows-x64.zip';
 
   if (!await Directory(sourceDir).exists()) {
     throw Exception('Build output not found: $sourceDir');
@@ -123,8 +123,8 @@ Future<void> _packageWindows() async {
 /// 将 macOS Release .app bundle 打包为 tar.gz。
 Future<void> _packageMacOS() async {
   const sourceDir = 'build/macos/Build/Products/Release';
-  const appName = 'md_tools.app';
-  const output = 'release/md_tools-macos-x64.tar.gz';
+  const appName = 'tablify.app';
+  const output = 'release/tablify-macos-x64.tar.gz';
 
   const appPath = '$sourceDir/$appName';
   if (!await Directory(appPath).exists()) {
@@ -138,7 +138,7 @@ Future<void> _packageMacOS() async {
 /// 将 Linux Release bundle 打包为 tar.gz。
 Future<void> _packageLinux() async {
   const sourceDir = 'build/linux/x64/release/bundle';
-  const output = 'release/md_tools-linux-x64.tar.gz';
+  const output = 'release/tablify-linux-x64.tar.gz';
 
   if (!await Directory(sourceDir).exists()) {
     throw Exception('Build output not found: $sourceDir');

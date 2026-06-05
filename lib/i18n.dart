@@ -26,41 +26,41 @@ class I18n {
   bool get isZhHant => locale.countryCode == 'Hant';
 
   String get title => isEn ? 'Markdown Tools' : (isZhHant ? 'Markdown 工具箱' : 'Markdown 工具箱');
-  String get modeSheetToMd => isEn ? 'Sheets to Markdown' : (isZhHant ? '表格轉 Markdown' : '表格转 Markdown');
-  String get modeFormatMd => isEn ? 'Format Markdown' : (isZhHant ? '格式化 Markdown' : '格式化 Markdown');
+  String get modeSheetToMarkdownTable => isEn ? 'Sheets to Markdown' : (isZhHant ? '表格轉 Markdown' : '表格转 Markdown');
+  String get modeFormatMarkdownTable => isEn ? 'Format Markdown Table' : (isZhHant ? '格式化 Markdown 表格' : '格式化 Markdown 表格');
   String get inputSheetHint => isEn
       ? 'Paste TSV (Tab-separated) or CSV (comma-separated) text'
       : (isZhHant ? '貼上 TSV（Tab 分隔）或 CSV（逗號分隔）格式文本' : '粘贴 TSV（Tab 分隔）或 CSV（逗号分隔）格式文本');
-  String get inputMdHint => isEn
-      ? 'Paste messy Markdown text'
-      : (isZhHant ? '貼上格式雜亂的 Markdown 文字' : '粘贴格式杂乱的 Markdown 文本');
+  String get inputMarkdownTableHint => isEn
+      ? 'Paste messy Markdown table text'
+      : (isZhHant ? '貼上格式雜亂的 Markdown 表格文字' : '粘贴格式杂乱的 Markdown 表格文本');
   String get inputSheetLabel => isEn
       ? 'Input (TSV/CSV text)'
       : (isZhHant ? '輸入（TSV/CSV 格式文本）' : '输入（TSV/CSV 格式文本）');
-  String get inputMdLabel => isEn
-      ? 'Input (Markdown text)'
-      : (isZhHant ? '輸入（Markdown 文字）' : '输入（Markdown 文本）');
+  String get inputMarkdownTableLabel => isEn
+      ? 'Input (Markdown table text)'
+      : (isZhHant ? '輸入（Markdown 表格文字）' : '输入（Markdown 表格文本）');
   String get btnConvert => isEn ? 'Convert' : (isZhHant ? '轉換' : '转换');
   String get btnFormat => isEn ? 'Format' : (isZhHant ? '格式化' : '格式化');
   String get btnCopy => isEn ? 'Copy Result' : (isZhHant ? '複製結果' : '复制结果');
   String get outputSheetLabel => isEn
       ? 'Output (Markdown table)'
       : (isZhHant ? '輸出（Markdown 表格）' : '输出（Markdown 表格）');
-  String get outputMdLabel => isEn
-      ? 'Output (Formatted Markdown)'
-      : (isZhHant ? '輸出（格式化 Markdown）' : '输出（格式化 Markdown）');
+  String get outputMarkdownTableLabel => isEn
+      ? 'Output (Formatted Markdown table)'
+      : (isZhHant ? '輸出（格式化 Markdown 表格）' : '输出（格式化 Markdown 表格）');
   String get outputSheetHint => isEn
       ? 'Conversion result will appear here'
       : (isZhHant ? '轉換結果會顯示在這裡' : '转换结果会显示在这里');
-  String get outputMdHint => isEn
+  String get outputMarkdownTableHint => isEn
       ? 'Formatting result will appear here'
       : (isZhHant ? '格式化結果會顯示在這裡' : '格式化结果会显示在这里');
   String get msgInputEmpty => isEn
       ? 'Please paste TSV or CSV text.'
       : (isZhHant ? '請貼上 TSV 或 CSV 格式文本。' : '请输入 TSV 或 CSV 格式文本。');
-  String get msgMdInputEmpty => isEn
-      ? 'Please enter Markdown text to format.'
-      : (isZhHant ? '請輸入要格式化的 Markdown 文字。' : '请输入需要格式化的 Markdown 文本。');
+  String get msgMarkdownTableInputEmpty => isEn
+      ? 'Please enter Markdown table text to format.'
+      : (isZhHant ? '請輸入要格式化的 Markdown 表格文字。' : '请输入需要格式化的 Markdown 表格文本。');
   String get msgSuccess => isEn ? 'Conversion successful.' : (isZhHant ? '轉換成功。' : '转换成功。');
   String get msgFormatSuccess => isEn ? 'Formatting successful.' : (isZhHant ? '格式化成功。' : '格式化成功。');
   String get msgError => isEn
@@ -75,10 +75,10 @@ class I18n {
   String get msgNoContent => isEn
       ? 'Nothing to copy.'
       : (isZhHant ? '沒有可複製的內容。' : '没有可复制的内容。');
-  String get msgAlreadyMd => isEn
-      ? 'Input is already Markdown format.'
-      : (isZhHant ? '輸入內容已經是 Markdown 格式。' : '输入内容已经是 Markdown 格式。');
-  String get srcCode => isEn ? 'Source' : (isZhHant ? '源碼' : '源码');
+  String get msgAlreadyMarkdownTable => isEn
+      ? 'Input is already a Markdown table.'
+      : (isZhHant ? '輸入內容已經是 Markdown 表格。' : '输入内容已经是 Markdown 表格。');
+  String get sourceCode => isEn ? 'Source' : (isZhHant ? '源碼' : '源码');
   String get preview => isEn ? 'Preview' : (isZhHant ? '預覽' : '预览');
   String get themeTitle => isEn ? 'Theme' : (isZhHant ? '主題' : '主题');
   String get themeSystem => isEn ? 'Follow system' : (isZhHant ? '跟隨系統' : '跟随系统');

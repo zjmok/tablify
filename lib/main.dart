@@ -5,18 +5,18 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'i18n.dart';
 
 void main() {
-  runApp(const MdToolsApp());
+  runApp(const TablifyApp());
 }
 
 /// 应用根组件，管理主题和语言状态，通过回调传递给子页面修改。
-class MdToolsApp extends StatefulWidget {
-  const MdToolsApp({super.key});
+class TablifyApp extends StatefulWidget {
+  const TablifyApp({super.key});
 
   @override
-  State<MdToolsApp> createState() => _MdToolsAppState();
+  State<TablifyApp> createState() => _TablifyAppState();
 }
 
-class _MdToolsAppState extends State<MdToolsApp> {
+class _TablifyAppState extends State<TablifyApp> {
   ThemeMode _themeMode = ThemeMode.system;
   Locale? _locale; // null = 跟随系统
 
@@ -31,7 +31,7 @@ class _MdToolsAppState extends State<MdToolsApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'MD Tools',
+      title: 'Tablify',
       locale: _locale,
       localizationsDelegates: const [
         I18n.delegate,
@@ -82,13 +82,13 @@ class ConverterPage extends StatefulWidget {
 }
 
 /// 两种工作模式：表格→Markdown / Markdown格式化
-enum ConversionMode { sheetToMarkdown, formatMarkdown }
+enum ConversionMode { toMarkdownTable, toFormattedTable }
 
 class _ConverterPageState extends State<ConverterPage> {
   final TextEditingController _inputController = TextEditingController();
   final TextEditingController _outputController = TextEditingController();
   String? _statusMessage;
-  ConversionMode _mode = ConversionMode.sheetToMarkdown;
+  ConversionMode _mode = ConversionMode.toMarkdownTable;
   bool _showPreview = false; // Source/Preview 切换
 
   @override
@@ -98,8 +98,8 @@ class _ConverterPageState extends State<ConverterPage> {
     super.dispose();
   }
 
-  /// 转换 Google Sheets 文本 → Markdown 表格
-  void _convert() {
+  /// 转换 TSV/CSV 文本 → Markdown 表格
+  void _convertToMarkdown() {
     final String input = _inputController.text;
     final I18n i18n = I18n.of(context);
     if (input.trim().isEmpty) {
@@ -113,14 +113,14 @@ class _ConverterPageState extends State<ConverterPage> {
     // 防止用户粘贴已有的 Markdown 表格
     if (_looksLikeMarkdownTable(input)) {
       setState(() {
-        _statusMessage = i18n.msgAlreadyMd;
+        _statusMessage = i18n.msgAlreadyMarkdownTable;
         _outputController.text = '';
       });
       return;
     }
 
     try {
-      final String markdown = convertGoogleSheetTextToMarkdown(input);
+      final String markdown = convertSheetTextToMarkdown(input);
       setState(() {
         _statusMessage = i18n.msgSuccess;
         _outputController.text = markdown;
@@ -143,20 +143,20 @@ class _ConverterPageState extends State<ConverterPage> {
     return false;
   }
 
-  /// 格式化 Markdown 文本
-  void _format() {
+  /// 格式化 Markdown 表格（规范分隔线、间距、对齐冒号，补齐首尾 |）
+  void _formatMarkdownTable() {
     final String input = _inputController.text;
     final I18n i18n = I18n.of(context);
     if (input.trim().isEmpty) {
       setState(() {
-        _statusMessage = i18n.msgMdInputEmpty;
+        _statusMessage = i18n.msgMarkdownTableInputEmpty;
         _outputController.text = '';
       });
       return;
     }
 
     try {
-      final String formatted = formatMarkdown(input);
+      final String formatted = formatMarkdownTable(input);
       setState(() {
         _statusMessage = i18n.msgFormatSuccess;
         _outputController.text = formatted;
@@ -304,24 +304,29 @@ class _ConverterPageState extends State<ConverterPage> {
               child: SegmentedButton<ConversionMode>(
                 segments: <ButtonSegment<ConversionMode>>[
                   ButtonSegment(
-                    value: ConversionMode.sheetToMarkdown,
-                    label: Text(i18n.modeSheetToMd),
+                    value: ConversionMode.toMarkdownTable,
+                    label: Text(i18n.modeSheetToMarkdownTable),
                   ),
                   ButtonSegment(
-                    value: ConversionMode.formatMarkdown,
-                    label: Text(i18n.modeFormatMd),
+                    value: ConversionMode.toFormattedTable,
+                    label: Text(i18n.modeFormatMarkdownTable),
                   ),
                 ],
                 selected: <ConversionMode>{_mode},
                 onSelectionChanged: (Set<ConversionMode> selected) {
                   setState(() { _mode = selected.first; });
                 },
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  selectedBackgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                  selectedForegroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+                ),
               ),
             ),
             const SizedBox(height: 12),
-            Text(_mode == ConversionMode.sheetToMarkdown
+            Text(_mode == ConversionMode.toMarkdownTable
                 ? i18n.inputSheetLabel
-                : i18n.inputMdLabel),
+                : i18n.inputMarkdownTableLabel),
             const SizedBox(height: 8),
             Expanded(
               child: TextField(
@@ -330,10 +335,17 @@ class _ConverterPageState extends State<ConverterPage> {
                 expands: true,
                 textAlignVertical: TextAlignVertical.top,
                 decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
-                  hintText: _mode == ConversionMode.sheetToMarkdown
+                  filled: true,
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                  border: OutlineInputBorder(
+                    borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                  ),
+                  hintText: _mode == ConversionMode.toMarkdownTable
                       ? i18n.inputSheetHint
-                      : i18n.inputMdHint,
+                      : i18n.inputMarkdownTableHint,
                 ),
               ),
             ),
@@ -342,45 +354,58 @@ class _ConverterPageState extends State<ConverterPage> {
               spacing: 12,
               runSpacing: 8,
               children: <Widget>[
-                FilledButton(
-                  onPressed: _mode == ConversionMode.sheetToMarkdown ? _convert : _format,
-                  child: Text(_mode == ConversionMode.sheetToMarkdown ? i18n.btnConvert : i18n.btnFormat),
+                SizedBox(
+                  width: 110,
+                  child: FilledButton(
+                    onPressed: _mode == ConversionMode.toMarkdownTable ? _convertToMarkdown : _formatMarkdownTable,
+                    child: Text(_mode == ConversionMode.toMarkdownTable ? i18n.btnConvert : i18n.btnFormat),
+                  ),
                 ),
-                OutlinedButton(
-                  onPressed: _copyOutput,
-                  child: Text(i18n.btnCopy),
+                SizedBox(
+                  width: 110,
+                  child: OutlinedButton(
+                    onPressed: _copyOutput,
+                    child: Text(i18n.btnCopy),
+                  ),
                 ),
               ],
             ),
             if (_statusMessage != null) ...<Widget>[
               const SizedBox(height: 8),
-              Text(
-                _statusMessage!,
-                style: TextStyle(color: Theme.of(context).colorScheme.primary),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _statusMessage!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer),
+                ),
               ),
             ],
             const SizedBox(height: 12),
             // Source/Preview 切换栏
             Row(
               children: <Widget>[
-                Text(_mode == ConversionMode.sheetToMarkdown
+                Text(_mode == ConversionMode.toMarkdownTable
                     ? i18n.outputSheetLabel
-                    : i18n.outputMdLabel),
+                    : i18n.outputMarkdownTableLabel),
                 const Spacer(),
-                TextButton(
-                  onPressed: () => setState(() => _showPreview = false),
-                  child: Text(i18n.srcCode,
-                    style: TextStyle(
-                      fontWeight: _showPreview ? FontWeight.normal : FontWeight.bold,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => setState(() => _showPreview = true),
-                  child: Text(i18n.preview,
-                    style: TextStyle(
-                      fontWeight: _showPreview ? FontWeight.bold : FontWeight.normal,
-                    ),
+                SegmentedButton<bool>(
+                  segments: <ButtonSegment<bool>>[
+                    ButtonSegment(value: false, label: Text(i18n.sourceCode)),
+                    ButtonSegment(value: true, label: Text(i18n.preview)),
+                  ],
+                  selected: <bool>{_showPreview},
+                  onSelectionChanged: (Set<bool> selected) {
+                    setState(() { _showPreview = selected.first; });
+                  },
+                  showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(
+                    selectedBackgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                    selectedForegroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
                   ),
                 ),
               ],
@@ -406,10 +431,17 @@ class _ConverterPageState extends State<ConverterPage> {
                       expands: true,
                       textAlignVertical: TextAlignVertical.top,
                       decoration: InputDecoration(
-                        border: const OutlineInputBorder(),
-                        hintText: _mode == ConversionMode.sheetToMarkdown
+                        filled: true,
+                        fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                        ),
+                        hintText: _mode == ConversionMode.toMarkdownTable
                             ? i18n.outputSheetHint
-                            : i18n.outputMdHint,
+                            : i18n.outputMarkdownTableHint,
                       ),
                     ),
             ),
@@ -424,9 +456,9 @@ class _ConverterPageState extends State<ConverterPage> {
 // 以下为纯 Dart 工具函数，不依赖 Flutter/平台 API，可独立复用。
 // ============================================================
 
-/// 将 Google Sheets 复制的 TSV/CSV 文本解析为 Markdown 表格。
+/// 将 TSV/CSV 文本解析为 Markdown 表格。
 /// 支持中文表头重排（分类/参数/示例/说明/推荐指数）。
-String convertGoogleSheetTextToMarkdown(String input) {
+String convertSheetTextToMarkdown(String input) {
   // 统一换行符，避免不同平台解析差异
   final String normalized = input.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
   final List<String> rawLines = normalized.split('\n');
@@ -438,7 +470,7 @@ String convertGoogleSheetTextToMarkdown(String input) {
     throw const FormatException('Empty input');
   }
 
-  // Google Sheets 复制通常为 Tab 分隔（TSV），偶尔为 CSV
+  // TSV 通常为 Tab 分隔，偶尔为 CSV
   List<List<String>> rows = <List<String>>[];
   for (final String line in lines) {
     final List<String> cols = _splitRow(line);
@@ -517,17 +549,17 @@ String convertGoogleSheetTextToMarkdown(String input) {
   final int outputCols = header.length;
   final List<String> body = <String>[];
   for (int i = 1; i < rows.length; i++) {
-    body.add(_rowToMarkdown(rows[i]));
+    body.add(_formatRowAsMarkdown(rows[i]));
   }
 
   final String separator =
       '| ${List<String>.filled(outputCols, '---').join(' | ')} |';
   final StringBuffer buffer = StringBuffer()
-    ..writeln(_rowToMarkdown(header))
+    ..writeln(_formatRowAsMarkdown(header))
     ..writeln(separator);
 
   if (body.isEmpty) {
-    buffer.writeln(_rowToMarkdown(List<String>.filled(outputCols, '')));
+    buffer.writeln(_formatRowAsMarkdown(List<String>.filled(outputCols, '')));
   } else {
     for (final String row in body) {
       buffer.writeln(row);
@@ -537,7 +569,7 @@ String convertGoogleSheetTextToMarkdown(String input) {
   return buffer.toString().trimRight();
 }
 
-String _rowToMarkdown(List<String> row) => '| ${row.join(' | ')} |';
+String _formatRowAsMarkdown(List<String> row) => '| ${row.join(' | ')} |';
 
 /// 尝试多种分隔符解析一行：先 Tab、再 CSV、最后兜底单列
 List<String> _splitRow(String line) {
@@ -588,7 +620,7 @@ String _escapeMarkdownCell(String cell) {
 }
 
 /// 格式化 Markdown 文本：规范化表格的分隔线、间距、对齐冒号，补齐首尾 |
-String formatMarkdown(String input) {
+String formatMarkdownTable(String input) {
   final String normalized = input.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
   final List<String> lines = normalized.split('\n');
 
@@ -614,7 +646,7 @@ String formatMarkdown(String input) {
 
 /// 格式化单个表格块：解析行列、规范化分隔线和对齐方式
 List<String> _formatTableBlock(List<String> lines) {
-  final List<List<String>> allRows = lines.map(_parseMdTableRow).toList();
+  final List<List<String>> allRows = lines.map(_parseMarkdownTableRow).toList();
 
   if (allRows.isEmpty) return lines.map((String l) => l.trimRight()).toList();
 
@@ -654,9 +686,9 @@ List<String> _formatTableBlock(List<String> lines) {
   final List<String> result = <String>[];
   for (int i = 0; i < allRows.length; i++) {
     if (i == sepIndex) {
-      result.add(_buildMdSeparatorRow(alignments));
+      result.add(_buildMarkdownSeparatorRow(alignments));
     } else {
-      result.add(_buildMdTableRow(allRows[i]));
+      result.add(_buildMarkdownTableRow(allRows[i]));
     }
   }
 
@@ -664,7 +696,7 @@ List<String> _formatTableBlock(List<String> lines) {
 }
 
 /// 解析单行 Markdown 表格为单元格列表
-List<String> _parseMdTableRow(String line) {
+List<String> _parseMarkdownTableRow(String line) {
   final String trimmed = line.trim();
   String inner = trimmed;
   if (inner.startsWith('|')) inner = inner.substring(1);
@@ -674,13 +706,13 @@ List<String> _parseMdTableRow(String line) {
 }
 
 /// 构建标准化的 Markdown 表格行
-String _buildMdTableRow(List<String> cells) {
+String _buildMarkdownTableRow(List<String> cells) {
   final List<String> formatted = cells.map((String c) => c.isEmpty ? ' ' : ' $c ').toList();
   return '|${formatted.join('|')}|';
 }
 
 /// 构建标准化分隔行
-String _buildMdSeparatorRow(List<String> alignments) {
+String _buildMarkdownSeparatorRow(List<String> alignments) {
   final List<String> formatted = alignments.map((String a) => ' $a ').toList();
   return '|${formatted.join('|')}|';
 }
