@@ -66,7 +66,6 @@ String? _resolveVersion(List<String> args) {
   return null;
 }
 
-/// 获取上一个 tag（按版本排序，取倒数第二个 v* tag），用于 changelog。
 /// 获取从 HEAD 父节点可达的上一个 v* tag，用于 changelog。
 String? _resolvePrevTag() {
   final result = Process.runSync(
@@ -228,6 +227,9 @@ Future<void> _buildMacOSDmg(List<String> args, {String? version}) async {
   const stagingDir = 'release/.dmg_staging';
   await Directory(stagingDir).create();
   await _exec('cp', ['-R', appPath, stagingDir]);
+
+  // 创建 /Applications 软链接，方便用户拖拽安装
+  await _exec('ln', ['-s', '/Applications', stagingDir]);
 
   // hdiutil 生成压缩 DMG
   await _exec('hdiutil', [

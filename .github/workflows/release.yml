@@ -37,10 +37,13 @@ jobs:
         include:
           - os: windows-latest
             target: windows
+            pub_cache: ~\AppData\Local\Pub\Cache
           - os: macos-latest
             target: macos
+            pub_cache: ~/.pub-cache
           - os: ubuntu-latest
             target: linux
+            pub_cache: ~/.pub-cache
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -49,6 +52,14 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.35.7'
+
+      - name: Cache pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ matrix.pub_cache }}
+          key: ${{ runner.os }}-pub-${{ hashFiles('**/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
 
       - run: flutter pub get
 

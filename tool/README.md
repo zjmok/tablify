@@ -48,7 +48,7 @@ dart run tool/build.dart --flutter=fvmx analyze test build --release
 # 当前平台
 dart run tool/release_zip.dart
 
-# 全部三平台（用于 CI）
+# 全部三平台（用于 CLI。仅当前机器支持的平台，--all 顺序构建无法跨平台交叉编译）
 dart run tool/release_zip.dart --all
 
 # 指定版本号

@@ -53,7 +53,7 @@ lib/
   main.dart       — 应用入口、UI 组件、核心转换/格式化函数
   i18n.dart       — 国际化字符串定义及 Localizations delegate
 test/
-  converter_test.dart  — convertGoogleSheetTextToMarkdown 和 formatMarkdown 单元测试
+  converter_test.dart  — convertSheetTextToMarkdown 和 formatMarkdownTable 单元测试
   widget_test.dart     — 基础 Widget 渲染测试
 ```
 
