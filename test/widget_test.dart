@@ -7,13 +7,13 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:gsheets2md/main.dart';
+import 'package:md_tools/main.dart';
 
 void main() {
   testWidgets('render converter page', (WidgetTester tester) async {
-    await tester.pumpWidget(const Gsheets2MdApp());
+    await tester.pumpWidget(const MdToolsApp());
 
-    expect(find.text('Google 表格转 Markdown'), findsOneWidget);
+    expect(find.text('Markdown 工具箱'), findsOneWidget);
     expect(find.text('转换'), findsOneWidget);
     expect(find.text('复制结果'), findsOneWidget);
   });

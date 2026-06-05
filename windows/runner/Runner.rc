@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "gsheets2md" "\0"
+            VALUE "FileDescription", "md_tools" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "gsheets2md" "\0"
+            VALUE "InternalName", "md_tools" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "gsheets2md.exe" "\0"
-            VALUE "ProductName", "gsheets2md" "\0"
+            VALUE "OriginalFilename", "md_tools.exe" "\0"
+            VALUE "ProductName", "md_tools" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

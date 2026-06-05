@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 void main() {
-  runApp(const Gsheets2MdApp());
+  runApp(const MdToolsApp());
 }
 
-class Gsheets2MdApp extends StatefulWidget {
-  const Gsheets2MdApp({super.key});
+class MdToolsApp extends StatefulWidget {
+  const MdToolsApp({super.key});
 
   @override
-  State<Gsheets2MdApp> createState() => _Gsheets2MdAppState();
+  State<MdToolsApp> createState() => _MdToolsAppState();
 }
 
-class _Gsheets2MdAppState extends State<Gsheets2MdApp> {
+class _MdToolsAppState extends State<MdToolsApp> {
   ThemeMode _themeMode = ThemeMode.system;
 
   void _toggleTheme() {
@@ -30,7 +30,7 @@ class _Gsheets2MdAppState extends State<Gsheets2MdApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Google Sheet to Markdown',
+      title: 'MD Tools',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
@@ -65,10 +65,13 @@ class ConverterPage extends StatefulWidget {
   State<ConverterPage> createState() => _ConverterPageState();
 }
 
+enum ConversionMode { sheetToMarkdown, formatMarkdown }
+
 class _ConverterPageState extends State<ConverterPage> {
   final TextEditingController _inputController = TextEditingController();
   final TextEditingController _outputController = TextEditingController();
   String? _statusMessage;
+  ConversionMode _mode = ConversionMode.sheetToMarkdown;
 
   @override
   void dispose() {
@@ -87,6 +90,14 @@ class _ConverterPageState extends State<ConverterPage> {
       return;
     }
 
+    if (_looksLikeMarkdownTable(input)) {
+      setState(() {
+        _statusMessage = '输入内容已经是 Markdown 格式。';
+        _outputController.text = '';
+      });
+      return;
+    }
+
     try {
       // 核心入口：将剪贴板中的表格文本转换为 Markdown 表格。
       final String markdown = convertGoogleSheetTextToMarkdown(input);
@@ -97,6 +108,39 @@ class _ConverterPageState extends State<ConverterPage> {
     } catch (_) {
       setState(() {
         _statusMessage = '转换失败，请检查输入格式。';
+        _outputController.text = '';
+      });
+    }
+  }
+
+  bool _looksLikeMarkdownTable(String input) {
+    for (final String line in input.split('\n')) {
+      if (line.contains('|') && RegExp(r'-{3,}').hasMatch(line)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _format() {
+    final String input = _inputController.text;
+    if (input.trim().isEmpty) {
+      setState(() {
+        _statusMessage = '请输入需要格式化的 Markdown 文本。';
+        _outputController.text = '';
+      });
+      return;
+    }
+
+    try {
+      final String formatted = formatMarkdown(input);
+      setState(() {
+        _statusMessage = '格式化成功。';
+        _outputController.text = formatted;
+      });
+    } catch (_) {
+      setState(() {
+        _statusMessage = '格式化失败，请检查输入格式。';
         _outputController.text = '';
       });
     }
@@ -125,7 +169,7 @@ class _ConverterPageState extends State<ConverterPage> {
     final bool isDark = widget.themeMode == ThemeMode.dark;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Google 表格转 Markdown'),
+        title: const Text('Markdown 工具箱'),
         actions: <Widget>[
           IconButton(
             onPressed: widget.onToggleTheme,
@@ -139,7 +183,31 @@ class _ConverterPageState extends State<ConverterPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            const Text('输入（Google 表格复制文本）'),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SegmentedButton<ConversionMode>(
+                segments: const <ButtonSegment<ConversionMode>>[
+                  ButtonSegment(
+                    value: ConversionMode.sheetToMarkdown,
+                    label: Text('表格转Markdown'),
+                  ),
+                  ButtonSegment(
+                    value: ConversionMode.formatMarkdown,
+                    label: Text('格式化Markdown'),
+                  ),
+                ],
+                selected: <ConversionMode>{_mode},
+                onSelectionChanged: (Set<ConversionMode> selected) {
+                  setState(() {
+                    _mode = selected.first;
+                  });
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(_mode == ConversionMode.sheetToMarkdown
+                ? '输入（Google 表格复制文本）'
+                : '输入（Markdown 文本）'),
             const SizedBox(height: 8),
             Expanded(
               child: TextField(
@@ -147,20 +215,22 @@ class _ConverterPageState extends State<ConverterPage> {
                 maxLines: null,
                 expands: true,
                 textAlignVertical: TextAlignVertical.top,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  hintText: '粘贴包含 Tab 和换行的表格文本',
+                decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
+                  hintText: _mode == ConversionMode.sheetToMarkdown
+                      ? '粘贴包含 Tab 和换行的表格文本'
+                      : '粘贴格式杂乱的 Markdown 文本',
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 12,
               runSpacing: 8,
               children: <Widget>[
                 FilledButton(
-                  onPressed: _convert,
-                  child: const Text('转换'),
+                  onPressed: _mode == ConversionMode.sheetToMarkdown ? _convert : _format,
+                  child: Text(_mode == ConversionMode.sheetToMarkdown ? '转换' : '格式化'),
                 ),
                 OutlinedButton(
                   onPressed: _copyOutput,
@@ -176,7 +246,9 @@ class _ConverterPageState extends State<ConverterPage> {
               ),
             ],
             const SizedBox(height: 12),
-            const Text('输出（Markdown 表格）'),
+            Text(_mode == ConversionMode.sheetToMarkdown
+                ? '输出（Markdown 表格）'
+                : '输出（格式化 Markdown）'),
             const SizedBox(height: 8),
             Expanded(
               child: TextField(
@@ -184,9 +256,11 @@ class _ConverterPageState extends State<ConverterPage> {
                 maxLines: null,
                 expands: true,
                 textAlignVertical: TextAlignVertical.top,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  hintText: '转换结果会显示在这里',
+                decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
+                  hintText: _mode == ConversionMode.sheetToMarkdown
+                      ? '转换结果会显示在这里'
+                      : '格式化结果会显示在这里',
                 ),
               ),
             ),
@@ -364,4 +438,93 @@ List<String> _parseCsvRow(String line, String delimiter) {
 
 String _escapeMarkdownCell(String cell) {
   return cell.replaceAll('\\', r'\\').replaceAll('|', r'\|').trim();
+}
+
+String formatMarkdown(String input) {
+  final String normalized = input.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+  final List<String> lines = normalized.split('\n');
+
+  final List<String> result = <String>[];
+  int i = 0;
+  while (i < lines.length) {
+    if (lines[i].contains('|')) {
+      final List<String> tableLines = <String>[];
+      while (i < lines.length && lines[i].contains('|')) {
+        tableLines.add(lines[i]);
+        i++;
+      }
+      result.addAll(_formatTableBlock(tableLines));
+    } else {
+      result.add(lines[i].trimRight());
+      i++;
+    }
+  }
+
+  return result.join('\n');
+}
+
+List<String> _formatTableBlock(List<String> lines) {
+  final List<List<String>> allRows = lines.map(_parseMdTableRow).toList();
+
+  if (allRows.isEmpty) return lines.map((String l) => l.trimRight()).toList();
+
+  final int maxCols = allRows.fold<int>(0, (int m, List<String> r) => r.length > m ? r.length : m);
+  for (final List<String> row in allRows) {
+    while (row.length < maxCols) {
+      row.add('');
+    }
+  }
+
+  final RegExp sepPattern = RegExp(r'^:?-{2,}:?$');
+  int sepIndex = -1;
+  for (int i = 0; i < allRows.length; i++) {
+    if (allRows[i].isNotEmpty && allRows[i].every((String cell) => sepPattern.hasMatch(cell.trim()))) {
+      sepIndex = i;
+      break;
+    }
+  }
+
+  if (sepIndex == -1) {
+    return lines.map((String l) => l.trimRight()).toList();
+  }
+
+  final List<String> alignments = allRows[sepIndex].map((String cell) {
+    final String t = cell.trim();
+    final bool left = t.startsWith(':');
+    final bool right = t.endsWith(':');
+    if (left && right) return ':---:';
+    if (left) return ':---';
+    if (right) return '---:';
+    return '---';
+  }).toList();
+
+  final List<String> result = <String>[];
+  for (int i = 0; i < allRows.length; i++) {
+    if (i == sepIndex) {
+      result.add(_buildMdSeparatorRow(alignments));
+    } else {
+      result.add(_buildMdTableRow(allRows[i]));
+    }
+  }
+
+  return result;
+}
+
+List<String> _parseMdTableRow(String line) {
+  final String trimmed = line.trim();
+  String inner = trimmed;
+  if (inner.startsWith('|')) inner = inner.substring(1);
+  if (inner.endsWith('|')) inner = inner.substring(0, inner.length - 1);
+
+  return inner.split('|').map((String s) => s.trim()).toList();
+}
+
+String _buildMdTableRow(List<String> cells) {
+  final List<String> formatted = cells.map((String c) => c.isEmpty ? ' ' : ' $c ').toList();
+  return '|${formatted.join('|')}|';
+}
+
+String _buildMdSeparatorRow(List<String> alignments) {
+  final List<String> formatted = alignments.map((String a) => ' $a ').toList();
+  return '|${formatted.join('|')}|';
 }

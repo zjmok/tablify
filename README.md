@@ -1,6 +1,6 @@
-# gsheets2md
+# md_tools
 
-将从 Google 表格复制的文本（TSV/CSV）一键转换为 Markdown 表格的小工具（Flutter 桌面应用）。
+将从 Google 表格复制的文本（TSV/CSV）转换为 Markdown 表格，并支持 Markdown 格式化的工具（Flutter 桌面应用）。
 当前已支持 `Windows`、`macOS`、`Linux` 三个平台工程。
 
 ## 功能特性
@@ -14,6 +14,7 @@
   - `完整示例` / `对应命令示例`
   - `功能说明` / `功能描述`
   - `推荐指数`（可选）
+- **Markdown 格式化**：规范化表格分隔线、间距、对齐冒号，自动补全首尾 `|`
 
 ## 使用方式
 
@@ -50,7 +51,7 @@ fvm flutter build linux --debug
 
 ## 构建产物路径（示例）
 
-`build/windows/x64/runner/Debug/gsheets2md.exe`
+`build/windows/x64/runner/Debug/md_tools.exe`
 
 ## 关键说明
 
