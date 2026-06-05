@@ -5,7 +5,32 @@ on:
     tags: 'v*'
 
 jobs:
+  generate_release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate changelog
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          echo "## What's Changed" > release_body.md
+          echo "" >> release_body.md
+          if [ -n "$PREV_TAG" ]; then
+            git log "$PREV_TAG..HEAD" --pretty=format:"- %s (%h)" --no-merges >> release_body.md
+          fi
+          cat release_body.md
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release_body.md
+
   build_zip:
+    needs: [generate_release]
     name: Build ${{ matrix.target }}
     strategy:
       matrix:
@@ -27,8 +52,20 @@ jobs:
 
       - run: flutter pub get
 
+      - if: runner.os == 'Linux'
+        run: sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+
+      - if: runner.os == 'macOS'
+        run: |
+          flutter config --enable-macos-desktop
+          pod repo update || true
+
+      - name: Extract version
+        shell: bash
+        run: echo "APP_VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
+
       - name: Build & Package
-        run: dart run tool/release_zip.dart
+        run: dart run tool/release_zip.dart --version=${{ env.APP_VERSION }}
 
       - name: Upload artifacts
         uses: softprops/action-gh-release@v2

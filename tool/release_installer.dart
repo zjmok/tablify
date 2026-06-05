@@ -19,20 +19,23 @@ import 'dart:io';
 Future<void> main(List<String> args) async {
   // 自动识别当前平台，dispatch 到对应的安装包构建流程
   final platform = _detectPlatform();
+  final version = _resolveVersion(args);
 
   await Directory('release').create();
 
   switch (platform) {
     case 'windows':
-      await _buildWindowsInstaller(args);
+      await _buildWindowsInstaller(args, version: version);
     case 'macos':
-      await _buildMacOSDmg(args);
+      await _buildMacOSDmg(args, version: version);
     case 'linux':
       print(
         'Linux does not support installer packaging.\n'
         'Use "dart run tool/release_zip.dart" instead.',
       );
   }
+
+  _generateChangelog();
 }
 
 /// 自动识别当前操作系统对应的 Flutter 构建目标。
@@ -53,6 +56,49 @@ String _resolveFlutterCmd(List<String> args) {
   if (_which('fvm')) return 'fvm flutter';
   if (_which('fvmx')) return 'fvmx flutter';
   return 'flutter';
+}
+
+/// 从命令行参数中解析 --version= 的值，未指定时返回 null。
+String? _resolveVersion(List<String> args) {
+  for (final arg in args) {
+    if (arg.startsWith('--version=')) return arg.split('=')[1];
+  }
+  return null;
+}
+
+/// 获取上一个 tag（按版本排序，取倒数第二个 v* tag），用于 changelog。
+/// 获取从 HEAD 父节点可达的上一个 v* tag，用于 changelog。
+String? _resolvePrevTag() {
+  final result = Process.runSync(
+    'git',
+    ['describe', '--tags', '--abbrev=0', 'HEAD^'],
+  );
+  if (result.exitCode != 0) return null;
+  return (result.stdout as String).trim();
+}
+
+/// 基于 git log 生成 changelog，写入 release/CHANGELOG.md。
+void _generateChangelog() {
+  final prev = _resolvePrevTag();
+  final buffer = StringBuffer('# Changelog\n\n');
+
+  if (prev != null) {
+    final result = Process.runSync(
+      'git',
+      ['log', '$prev..HEAD', '--pretty=format:- %s (%h)', '--no-merges'],
+    );
+    if (result.exitCode == 0 && (result.stdout as String).trim().isNotEmpty) {
+      buffer.writeln('Changes since $prev:\n');
+      buffer.write(result.stdout);
+    } else {
+      buffer.writeln('No changes since last release.');
+    }
+  } else {
+    buffer.writeln('Initial release.');
+  }
+
+  File('release/CHANGELOG.md').writeAsStringSync(buffer.toString());
+  print('Created: release/CHANGELOG.md');
 }
 
 /// 检查命令行工具是否存在（PATH 中）。
@@ -84,7 +130,7 @@ Future<void> _exec(String cmd, List<String> args) async {
 /// 构建 Windows Inno Setup 安装包。
 /// 1. 编译 Flutter windows --release
 /// 2. 调用 iscc.exe 编译 .iss 脚本
-Future<void> _buildWindowsInstaller(List<String> args) async {
+Future<void> _buildWindowsInstaller(List<String> args, {String? version}) async {
   // 检测 Inno Setup 是否可用
   final isccPath = _findIscc();
   if (isccPath == null) {
@@ -100,7 +146,11 @@ Future<void> _buildWindowsInstaller(List<String> args) async {
   final flutterCmd = _resolveFlutterCmd(args);
 
   print('\n=== Building windows --release ===');
-  await _exec(flutterCmd, ['build', 'windows', '--release']);
+  final buildArgs = <String>['build', 'windows', '--release'];
+  if (version != null) {
+    buildArgs.addAll(['--build-name=$version', '--build-number=1']);
+  }
+  await _exec(flutterCmd, buildArgs);
 
   print('\n=== Compiling Inno Setup installer ===');
   final projectRoot = Directory.current.path;
@@ -109,10 +159,11 @@ Future<void> _buildWindowsInstaller(List<String> args) async {
     throw Exception('Build output not found: $sourceDir');
   }
 
+  final appVersion = version ?? '1.0.0';
   final result = await Process.run(
     isccPath,
     [
-      '/dAppVersion=1.0.0',
+      '/dAppVersion=$appVersion',
       '/dMySourcePath=$sourceDir',
       '/dProjectRoot=$projectRoot',
       'tool${Platform.pathSeparator}tablify.iss',
@@ -152,11 +203,15 @@ String? _findIscc() {
 /// 构建 macOS DMG 磁盘映像。
 /// 1. 编译 Flutter macos --release
 /// 2. 使用 hdiutil 创建 UDZO 格式 DMG
-Future<void> _buildMacOSDmg(List<String> args) async {
+Future<void> _buildMacOSDmg(List<String> args, {String? version}) async {
   final flutterCmd = _resolveFlutterCmd(args);
 
   print('\n=== Building macos --release ===');
-  await _exec(flutterCmd, ['build', 'macos', '--release']);
+  final buildArgs = <String>['build', 'macos', '--release'];
+  if (version != null) {
+    buildArgs.addAll(['--build-name=$version', '--build-number=1']);
+  }
+  await _exec(flutterCmd, buildArgs);
 
   const sourceDir = 'build/macos/Build/Products/Release';
   const appName = 'tablify.app';

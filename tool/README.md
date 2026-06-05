@@ -13,11 +13,12 @@
 
 ## 通用选项
 
-所有脚本支持以下 flutter 命令指定方式（优先级从高到低）：
+所有脚本支持以下通用选项（优先级从高到低）：
 
 1. `--flutter=fvm` / `--flutter=fvmx` / `--flutter=flutter` 参数
 2. `FLUTTER_CMD` 环境变量
 3. 自动检测 `fvm` / `fvmx` / `flutter` (PATH)
+4. `--version=VERSION` — 指定产物版本号，不传时自动从当前 HEAD 的 git tag（`vX.Y.Z` → `X.Y.Z`）提取
 
 ## 使用说明
 
@@ -49,7 +50,18 @@ dart run tool/release_zip.dart
 
 # 全部三平台（用于 CI）
 dart run tool/release_zip.dart --all
+
+# 指定版本号
+dart run tool/release_zip.dart --version=1.2.3
+
+# 不传 --version 时，自动读取当前 HEAD 的 git tag（vX.Y.Z → X.Y.Z）
 ```
+
+**Changelog**：脚本自动基于 git log 生成 `release/CHANGELOG.md`，包含从上个 tag 以来的 commit 列表。上一个 tag 通过 `git describe --tags --abbrev=0 HEAD^` 取当前 HEAD 祖先中最近的可达 tag（仅限当前分支线，不含跨分支 tag）。
+
+> **版本号格式**：tag 推荐使用 `vX.Y.Z`（纯数字 + 小数点）。`--build-name` 会写入各平台元数据
+>（Windows ProductVersion / macOS CFBundleShortVersionString，Linux 无硬性限制），非数字字符
+>（如 `v1.2.3-beta`）可能导致 Windows 构建失败。
 
 产出：
 
@@ -65,7 +77,12 @@ dart run tool/release_zip.dart --all
 
 ```bash
 dart run tool/release_installer.dart
+
+# 指定版本号（不传时自动从 git tag 提取）
+dart run tool/release_installer.dart --version=1.2.3
 ```
+
+**Changelog**：同 `release_zip.dart`，自动生成 `release/CHANGELOG.md`。
 
 | 平台 | 产出 | 依赖 |
 |------|------|------|
@@ -93,12 +110,17 @@ dart run tool/release_installer.dart
 
 脚本通过 `release_installer.dart` 调用：
 ```
-iscc /dAppVersion=1.0.0 /dMySourcePath=<绝对路径> /dProjectRoot=<项目根目录> tool\tablify.iss
+iscc /dAppVersion=<version> /dMySourcePath=<绝对路径> /dProjectRoot=<项目根目录> tool\tablify.iss
 ```
+版本号由 `release_installer.dart` 的 `--version` 参数（或 git tag 自动检测）传入。
 
-> 若 Inno Setup 安装在非默认路径，脚本会自动搜索常见位置。也可将 `ISCC.exe` 所在目录加入系统 PATH。或加到 `releasee_installer.dart` 脚本的 `_findIscc`。
+> 若 Inno Setup 安装在非默认路径，脚本会自动搜索常见位置。也可将 `ISCC.exe` 所在目录加入系统 PATH。或加到 `release_installer.dart` 脚本的 `_findIscc`。
 
 ## GitHub Actions
 
 - **CI** (`.github/workflows/ci.yml`): push/PR 触发的三平台 analyze + test + build
-- **Release** (`.github/workflows/release.yml`): 打 `v*` tag 自动构建三平台压缩包并上传至 GitHub Release
+- **Release** (`.github/workflows/release.yml`): 打 `v*` tag 自动：
+  1. 生成 changelog（`git describe --tags --abbrev=0 HEAD^` 取上个 tag，然后 `git log` 列出更改）
+  2. 创建 GitHub Release（changelog 作为 Release body）
+  3. 矩阵构建三平台压缩包并上传至该 Release
+  4. 每个压缩包中包含 `CHANGELOG.md`

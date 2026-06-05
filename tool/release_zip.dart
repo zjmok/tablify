@@ -16,6 +16,7 @@ import 'dart:io';
 /// Linux   → release/tablify-linux-x64.tar.gz
 Future<void> main(List<String> args) async {
   final flutterCmd = _resolveFlutterCmd(args);
+  final version = _resolveVersion(args);
   final buildAll = args.contains('--all');
 
   // --all 时顺序构建三平台，否则仅当前平台
@@ -25,11 +26,17 @@ Future<void> main(List<String> args) async {
 
   for (final platform in platforms) {
     print('\n=== Building $platform --release ===');
-    await _exec(flutterCmd, ['build', platform, '--release']);
+    final buildArgs = <String>['build', platform, '--release'];
+    if (version != null) {
+      buildArgs.addAll(['--build-name=$version', '--build-number=1']);
+    }
+    await _exec(flutterCmd, buildArgs);
 
     print('=== Packaging $platform ===');
     await _package(platform);
   }
+
+  _generateChangelog();
 
   print('\nDone. Artifacts in release/');
 }
@@ -52,6 +59,48 @@ String _resolveFlutterCmd(List<String> args) {
   if (_which('fvm')) return 'fvm flutter';
   if (_which('fvmx')) return 'fvmx flutter';
   return 'flutter';
+}
+
+/// 从命令行参数中解析 --version= 的值，未指定时返回 null。
+String? _resolveVersion(List<String> args) {
+  for (final arg in args) {
+    if (arg.startsWith('--version=')) return arg.split('=')[1];
+  }
+  return null;
+}
+
+/// 获取从 HEAD 父节点可达的上一个 v* tag，用于 changelog。
+String? _resolvePrevTag() {
+  final result = Process.runSync(
+    'git',
+    ['describe', '--tags', '--abbrev=0', 'HEAD^'],
+  );
+  if (result.exitCode != 0) return null;
+  return (result.stdout as String).trim();
+}
+
+/// 基于 git log 生成 changelog，写入 release/CHANGELOG.md。
+void _generateChangelog() {
+  final prev = _resolvePrevTag();
+  final buffer = StringBuffer('# Changelog\n\n');
+
+  if (prev != null) {
+    final result = Process.runSync(
+      'git',
+      ['log', '$prev..HEAD', '--pretty=format:- %s (%h)', '--no-merges'],
+    );
+    if (result.exitCode == 0 && (result.stdout as String).trim().isNotEmpty) {
+      buffer.writeln('Changes since $prev:\n');
+      buffer.write(result.stdout);
+    } else {
+      buffer.writeln('No changes since last release.');
+    }
+  } else {
+    buffer.writeln('Initial release.');
+  }
+
+  File('release/CHANGELOG.md').writeAsStringSync(buffer.toString());
+  print('Created: release/CHANGELOG.md');
 }
 
 /// 检查命令行工具是否存在（PATH 中）。
