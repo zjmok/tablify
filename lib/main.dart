@@ -8,6 +8,7 @@ void main() {
   runApp(const MdToolsApp());
 }
 
+/// 应用根组件，管理主题和语言状态，通过回调传递给子页面修改。
 class MdToolsApp extends StatefulWidget {
   const MdToolsApp({super.key});
 
@@ -17,18 +18,14 @@ class MdToolsApp extends StatefulWidget {
 
 class _MdToolsAppState extends State<MdToolsApp> {
   ThemeMode _themeMode = ThemeMode.system;
-  Locale? _locale;
+  Locale? _locale; // null = 跟随系统
 
   void _setThemeMode(ThemeMode mode) {
-    setState(() {
-      _themeMode = mode;
-    });
+    setState(() { _themeMode = mode; });
   }
 
   void _setLocale(Locale? locale) {
-    setState(() {
-      _locale = locale;
-    });
+    setState(() { _locale = locale; });
   }
 
   @override
@@ -65,6 +62,7 @@ class _MdToolsAppState extends State<MdToolsApp> {
   }
 }
 
+/// 主页面：包含输入输出、模式切换、预览切换。
 class ConverterPage extends StatefulWidget {
   final ThemeMode themeMode;
   final Locale? locale;
@@ -83,6 +81,7 @@ class ConverterPage extends StatefulWidget {
   State<ConverterPage> createState() => _ConverterPageState();
 }
 
+/// 两种工作模式：表格→Markdown / Markdown格式化
 enum ConversionMode { sheetToMarkdown, formatMarkdown }
 
 class _ConverterPageState extends State<ConverterPage> {
@@ -90,7 +89,7 @@ class _ConverterPageState extends State<ConverterPage> {
   final TextEditingController _outputController = TextEditingController();
   String? _statusMessage;
   ConversionMode _mode = ConversionMode.sheetToMarkdown;
-  bool _showPreview = false;
+  bool _showPreview = false; // Source/Preview 切换
 
   @override
   void dispose() {
@@ -99,6 +98,7 @@ class _ConverterPageState extends State<ConverterPage> {
     super.dispose();
   }
 
+  /// 转换 Google Sheets 文本 → Markdown 表格
   void _convert() {
     final String input = _inputController.text;
     final I18n i18n = I18n.of(context);
@@ -110,6 +110,7 @@ class _ConverterPageState extends State<ConverterPage> {
       return;
     }
 
+    // 防止用户粘贴已有的 Markdown 表格
     if (_looksLikeMarkdownTable(input)) {
       setState(() {
         _statusMessage = i18n.msgAlreadyMd;
@@ -132,6 +133,7 @@ class _ConverterPageState extends State<ConverterPage> {
     }
   }
 
+  /// 启发式检测输入是否已经是 Markdown 表格（含 | 和 ---）
   bool _looksLikeMarkdownTable(String input) {
     for (final String line in input.split('\n')) {
       if (line.contains('|') && RegExp(r'-{3,}').hasMatch(line)) {
@@ -141,6 +143,7 @@ class _ConverterPageState extends State<ConverterPage> {
     return false;
   }
 
+  /// 格式化 Markdown 文本
   void _format() {
     final String input = _inputController.text;
     final I18n i18n = I18n.of(context);
@@ -166,25 +169,21 @@ class _ConverterPageState extends State<ConverterPage> {
     }
   }
 
+  /// 复制输出内容到系统剪贴板
   Future<void> _copyOutput() async {
     final String output = _outputController.text;
     final I18n i18n = I18n.of(context);
     if (output.trim().isEmpty) {
-      setState(() {
-        _statusMessage = i18n.msgNoContent;
-      });
+      setState(() { _statusMessage = i18n.msgNoContent; });
       return;
     }
 
     await Clipboard.setData(ClipboardData(text: output));
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _statusMessage = i18n.msgCopied;
-    });
+    if (!mounted) return;
+    setState(() { _statusMessage = i18n.msgCopied; });
   }
 
+  /// 弹出主题选择对话框（跟随系统 / 浅色 / 深色）
   void _showThemeDialog() {
     final I18n i18n = I18n.of(context);
     showDialog<void>(
@@ -220,6 +219,7 @@ class _ConverterPageState extends State<ConverterPage> {
     );
   }
 
+  /// 弹出语言选择对话框（跟随系统 / 英文 / 简体中文 / 繁體中文）
   void _showLanguageDialog() {
     final I18n i18n = I18n.of(context);
     showDialog<void>(
@@ -262,6 +262,7 @@ class _ConverterPageState extends State<ConverterPage> {
     );
   }
 
+  /// 根据当前主题模式返回对应图标
   IconData _getThemeIcon() {
     switch (widget.themeMode) {
       case ThemeMode.light:
@@ -297,6 +298,7 @@ class _ConverterPageState extends State<ConverterPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            // 模式切换 SegmentedButton
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: SegmentedButton<ConversionMode>(
@@ -312,9 +314,7 @@ class _ConverterPageState extends State<ConverterPage> {
                 ],
                 selected: <ConversionMode>{_mode},
                 onSelectionChanged: (Set<ConversionMode> selected) {
-                  setState(() {
-                    _mode = selected.first;
-                  });
+                  setState(() { _mode = selected.first; });
                 },
               ),
             ),
@@ -360,6 +360,7 @@ class _ConverterPageState extends State<ConverterPage> {
               ),
             ],
             const SizedBox(height: 12),
+            // Source/Preview 切换栏
             Row(
               children: <Widget>[
                 Text(_mode == ConversionMode.sheetToMarkdown
@@ -368,8 +369,7 @@ class _ConverterPageState extends State<ConverterPage> {
                 const Spacer(),
                 TextButton(
                   onPressed: () => setState(() => _showPreview = false),
-                  child: Text(
-                    i18n.srcCode,
+                  child: Text(i18n.srcCode,
                     style: TextStyle(
                       fontWeight: _showPreview ? FontWeight.normal : FontWeight.bold,
                     ),
@@ -377,8 +377,7 @@ class _ConverterPageState extends State<ConverterPage> {
                 ),
                 TextButton(
                   onPressed: () => setState(() => _showPreview = true),
-                  child: Text(
-                    i18n.preview,
+                  child: Text(i18n.preview,
                     style: TextStyle(
                       fontWeight: _showPreview ? FontWeight.bold : FontWeight.normal,
                     ),
@@ -387,6 +386,7 @@ class _ConverterPageState extends State<ConverterPage> {
               ],
             ),
             const SizedBox(height: 8),
+            // 输出区域：预览模式用 Markdown widget，否则显示源码
             Expanded(
               child: _showPreview && _outputController.text.isNotEmpty
                   ? Container(
@@ -420,11 +420,17 @@ class _ConverterPageState extends State<ConverterPage> {
   }
 }
 
+// ============================================================
+// 以下为纯 Dart 工具函数，不依赖 Flutter/平台 API，可独立复用。
+// ============================================================
+
+/// 将 Google Sheets 复制的 TSV/CSV 文本解析为 Markdown 表格。
+/// 支持中文表头重排（分类/参数/示例/说明/推荐指数）。
 String convertGoogleSheetTextToMarkdown(String input) {
-  // 该转换函数是纯 Dart 文本处理逻辑，不依赖平台 API，可在 Windows/macOS/Linux 复用。
-  // 先统一换行符，避免不同平台（Windows/macOS）带来的解析差异。
+  // 统一换行符，避免不同平台解析差异
   final String normalized = input.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
   final List<String> rawLines = normalized.split('\n');
+  // 跳过空行
   final List<String> lines =
       rawLines.where((String line) => line.trim().isNotEmpty).toList();
 
@@ -432,11 +438,9 @@ String convertGoogleSheetTextToMarkdown(String input) {
     throw const FormatException('Empty input');
   }
 
-  // Google Sheets 复制出来的文本通常是 Tab 分隔（TSV），但有时也可能是逗号分隔（CSV）。
-
+  // Google Sheets 复制通常为 Tab 分隔（TSV），偶尔为 CSV
   List<List<String>> rows = <List<String>>[];
   for (final String line in lines) {
-    // 每一行先做分隔解析，再对单元格做 Markdown 转义。
     final List<String> cols = _splitRow(line);
     rows.add(cols.map(_escapeMarkdownCell).toList());
   }
@@ -445,7 +449,7 @@ String convertGoogleSheetTextToMarkdown(String input) {
     throw const FormatException('No rows found');
   }
 
-  // 计算最大列数并补齐，方便后续列重排/截断。
+  // 补齐各行到最大列数
   final int maxCols =
       rows.fold<int>(0, (int current, List<String> row) => row.length > current ? row.length : current);
   for (final List<String> row in rows) {
@@ -462,9 +466,7 @@ String convertGoogleSheetTextToMarkdown(String input) {
     headerIndexByName[name] = i;
   }
 
-  // 兼容多套表头命名，并按固定顺序输出：
-  // 分类 | 参数 | (完整示例/对应命令示例) | (功能说明/功能描述) | 推荐指数
-  // 若无法识别为这类表头，则保持原始列顺序不改动。
+  // 兼容多套中文表头，按固定顺序重排：分类 | 参数 | 示例 | 说明 | 推荐指数
   final List<List<String>> headerAliasesInOrder = <List<String>>[
     <String>['分类'],
     <String>['参数'],
@@ -493,7 +495,7 @@ String convertGoogleSheetTextToMarkdown(String input) {
         }
       }
 
-      // 推荐指数是可选列：输入没有就不输出。
+      // 推荐指数为可选项
       if (aliases.contains('推荐指数') && matchedIndex == null) {
         continue;
       }
@@ -512,7 +514,6 @@ String convertGoogleSheetTextToMarkdown(String input) {
     header = rows.first;
   }
 
-  // header 已经是最终输出顺序，后续按这个列数生成分隔线和正文。
   final int outputCols = header.length;
   final List<String> body = <String>[];
   for (int i = 1; i < rows.length; i++) {
@@ -538,23 +539,19 @@ String convertGoogleSheetTextToMarkdown(String input) {
 
 String _rowToMarkdown(List<String> row) => '| ${row.join(' | ')} |';
 
+/// 尝试多种分隔符解析一行：先 Tab、再 CSV、最后兜底单列
 List<String> _splitRow(String line) {
-  // 1) Tab 分隔（最常见）
   if (line.contains('\t')) {
     return line.split('\t').map((String s) => s.trim()).toList();
   }
-  // 2) CSV/逗号分隔（处理引号内的逗号）
   if (line.contains(',')) {
     return _parseCsvRow(line, ',');
   }
-  // 3) 兜底：单列
   return <String>[line.trim()];
 }
 
+/// 简易 CSV 状态机，仅在引号外拆分，支持双引号转义
 List<String> _parseCsvRow(String line, String delimiter) {
-  // 简易 CSV 状态机：只在非引号区识别分隔符，避免拆坏命令示例等字段。
-  // 支持双引号包裹字段，双引号内用 "" 表示一个 "
-  // 例如：a,"b,c",d => ["a","b,c","d"]
   final List<String> cells = <String>[];
   final StringBuffer current = StringBuffer();
   bool inQuotes = false;
@@ -585,10 +582,12 @@ List<String> _parseCsvRow(String line, String delimiter) {
   return cells;
 }
 
+/// 转义 Markdown 特殊字符 | 和 \
 String _escapeMarkdownCell(String cell) {
   return cell.replaceAll('\\', r'\\').replaceAll('|', r'\|').trim();
 }
 
+/// 格式化 Markdown 文本：规范化表格的分隔线、间距、对齐冒号，补齐首尾 |
 String formatMarkdown(String input) {
   final String normalized = input.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
   final List<String> lines = normalized.split('\n');
@@ -596,6 +595,7 @@ String formatMarkdown(String input) {
   final List<String> result = <String>[];
   int i = 0;
   while (i < lines.length) {
+    // 连续含 | 的行视为一个表格块，整体格式化
     if (lines[i].contains('|')) {
       final List<String> tableLines = <String>[];
       while (i < lines.length && lines[i].contains('|')) {
@@ -612,11 +612,13 @@ String formatMarkdown(String input) {
   return result.join('\n');
 }
 
+/// 格式化单个表格块：解析行列、规范化分隔线和对齐方式
 List<String> _formatTableBlock(List<String> lines) {
   final List<List<String>> allRows = lines.map(_parseMdTableRow).toList();
 
   if (allRows.isEmpty) return lines.map((String l) => l.trimRight()).toList();
 
+  // 补齐列数
   final int maxCols = allRows.fold<int>(0, (int m, List<String> r) => r.length > m ? r.length : m);
   for (final List<String> row in allRows) {
     while (row.length < maxCols) {
@@ -624,6 +626,7 @@ List<String> _formatTableBlock(List<String> lines) {
     }
   }
 
+  // 识别分隔行（如 |---|---| 或 :--:）
   final RegExp sepPattern = RegExp(r'^:?-{2,}:?$');
   int sepIndex = -1;
   for (int i = 0; i < allRows.length; i++) {
@@ -637,6 +640,7 @@ List<String> _formatTableBlock(List<String> lines) {
     return lines.map((String l) => l.trimRight()).toList();
   }
 
+  // 提取每列对齐方式
   final List<String> alignments = allRows[sepIndex].map((String cell) {
     final String t = cell.trim();
     final bool left = t.startsWith(':');
@@ -659,6 +663,7 @@ List<String> _formatTableBlock(List<String> lines) {
   return result;
 }
 
+/// 解析单行 Markdown 表格为单元格列表
 List<String> _parseMdTableRow(String line) {
   final String trimmed = line.trim();
   String inner = trimmed;
@@ -668,11 +673,13 @@ List<String> _parseMdTableRow(String line) {
   return inner.split('|').map((String s) => s.trim()).toList();
 }
 
+/// 构建标准化的 Markdown 表格行
 String _buildMdTableRow(List<String> cells) {
   final List<String> formatted = cells.map((String c) => c.isEmpty ? ' ' : ' $c ').toList();
   return '|${formatted.join('|')}|';
 }
 
+/// 构建标准化分隔行
 String _buildMdSeparatorRow(List<String> alignments) {
   final List<String> formatted = alignments.map((String a) => ' $a ').toList();
   return '|${formatted.join('|')}|';

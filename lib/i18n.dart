@@ -1,9 +1,13 @@
+/// 手动国际化方案，无需 ARB 代码生成工具。
+/// 每个 getter 显式针对 en / zh / zh_Hant 三路返回对应字符串。
+/// 语言列表选项本身固定以自身语言展示（例如简体中文始终显示为"简体中文"）。
 import 'package:flutter/material.dart';
 
 class I18n {
   final Locale locale;
   const I18n(this.locale);
 
+  /// 通过 BuildContext 获取当前 I18n 实例。
   static I18n of(BuildContext context) {
     return Localizations.of<I18n>(context, I18n)!;
   }
@@ -16,6 +20,7 @@ class I18n {
     Locale('zh', 'Hant'),
   ];
 
+  /// locale 判断辅助，`isZhHant` 覆盖香港/澳门等 Hant 地区。
   bool get isEn => locale.languageCode == 'en';
   bool get isZhHant => locale.countryCode == 'Hant';
 
@@ -23,14 +28,14 @@ class I18n {
   String get modeSheetToMd => isEn ? 'Sheets to Markdown' : (isZhHant ? '表格轉 Markdown' : '表格转 Markdown');
   String get modeFormatMd => isEn ? 'Format Markdown' : (isZhHant ? '格式化 Markdown' : '格式化 Markdown');
   String get inputSheetHint => isEn
-      ? 'Paste text copied from spreadsheets (tabs/commas)'
-      : (isZhHant ? '貼上從試算表複製的文字（Tab/逗號分隔）' : '粘贴包含 Tab 和换行的表格文本');
+      ? 'Paste TSV (Tab-separated) or CSV (comma-separated) text'
+      : (isZhHant ? '貼上 TSV（Tab 分隔）或 CSV（逗號分隔）格式文本' : '粘贴 TSV（Tab 分隔）或 CSV（逗号分隔）格式文本');
   String get inputMdHint => isEn
       ? 'Paste messy Markdown text'
       : (isZhHant ? '貼上格式雜亂的 Markdown 文字' : '粘贴格式杂乱的 Markdown 文本');
   String get inputSheetLabel => isEn
-      ? 'Input (Google Sheets text)'
-      : (isZhHant ? '輸入（Google 試算表複製文字）' : '输入（Google 表格复制文本）');
+      ? 'Input (TSV/CSV text)'
+      : (isZhHant ? '輸入（TSV/CSV 格式文本）' : '输入（TSV/CSV 格式文本）');
   String get inputMdLabel => isEn
       ? 'Input (Markdown text)'
       : (isZhHant ? '輸入（Markdown 文字）' : '输入（Markdown 文本）');
@@ -50,8 +55,8 @@ class I18n {
       ? 'Formatting result will appear here'
       : (isZhHant ? '格式化結果會顯示在這裡' : '格式化结果会显示在这里');
   String get msgInputEmpty => isEn
-      ? 'Please paste Google Sheets text.'
-      : (isZhHant ? '請貼上從 Google 試算表複製的文字。' : '请输入从 Google 表格复制的文本。');
+      ? 'Please paste TSV or CSV text.'
+      : (isZhHant ? '請貼上 TSV 或 CSV 格式文本。' : '请输入 TSV 或 CSV 格式文本。');
   String get msgMdInputEmpty => isEn
       ? 'Please enter Markdown text to format.'
       : (isZhHant ? '請輸入要格式化的 Markdown 文字。' : '请输入需要格式化的 Markdown 文本。');
