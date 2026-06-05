@@ -1,7 +1,8 @@
+import 'package:flutter/material.dart';
+
 /// 手动国际化方案，无需 ARB 代码生成工具。
 /// 每个 getter 显式针对 en / zh / zh_Hant 三路返回对应字符串。
 /// 语言列表选项本身固定以自身语言展示（例如简体中文始终显示为"简体中文"）。
-import 'package:flutter/material.dart';
 
 class I18n {
   final Locale locale;

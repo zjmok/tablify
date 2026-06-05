@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags: 'v*'
+
+jobs:
+  build_zip:
+    name: Build ${{ matrix.target }}
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows
+          - os: macos-latest
+            target: macos
+          - os: ubuntu-latest
+            target: linux
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.3'
+
+      - run: flutter pub get
+
+      - name: Build & Package
+        run: dart run tool/release_zip.dart
+
+      - name: Upload artifacts
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*

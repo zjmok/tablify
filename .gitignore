@@ -23,3 +23,6 @@ macos/Flutter/flutter_export_environment.sh
 
 # FVMX
 .fvmx/
+
+# Release artifacts
+release/
