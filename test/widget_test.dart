@@ -12,9 +12,10 @@ import 'package:md_tools/main.dart';
 void main() {
   testWidgets('render converter page', (WidgetTester tester) async {
     await tester.pumpWidget(const MdToolsApp());
+    await tester.pump();
 
-    expect(find.text('Markdown 工具箱'), findsOneWidget);
-    expect(find.text('转换'), findsOneWidget);
-    expect(find.text('复制结果'), findsOneWidget);
+    expect(find.text('Markdown Tools'), findsOneWidget);
+    expect(find.text('Convert'), findsOneWidget);
+    expect(find.text('Copy Result'), findsOneWidget);
   });
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'i18n.dart';
 
 void main() {
   runApp(const MdToolsApp());
@@ -15,16 +17,17 @@ class MdToolsApp extends StatefulWidget {
 
 class _MdToolsAppState extends State<MdToolsApp> {
   ThemeMode _themeMode = ThemeMode.system;
+  Locale? _locale;
 
-  void _toggleTheme() {
+  void _setThemeMode(ThemeMode mode) {
     setState(() {
-      if (_themeMode == ThemeMode.light) {
-        _themeMode = ThemeMode.dark;
-      } else if (_themeMode == ThemeMode.dark) {
-        _themeMode = ThemeMode.light;
-      } else {
-        _themeMode = ThemeMode.dark;
-      }
+      _themeMode = mode;
+    });
+  }
+
+  void _setLocale(Locale? locale) {
+    setState(() {
+      _locale = locale;
     });
   }
 
@@ -32,6 +35,14 @@ class _MdToolsAppState extends State<MdToolsApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'MD Tools',
+      locale: _locale,
+      localizationsDelegates: const [
+        I18n.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: I18n.supportedLocales,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
@@ -46,7 +57,9 @@ class _MdToolsAppState extends State<MdToolsApp> {
       themeMode: _themeMode,
       home: ConverterPage(
         themeMode: _themeMode,
-        onToggleTheme: _toggleTheme,
+        locale: _locale,
+        onThemeModeChanged: _setThemeMode,
+        onLocaleChanged: _setLocale,
       ),
     );
   }
@@ -54,12 +67,16 @@ class _MdToolsAppState extends State<MdToolsApp> {
 
 class ConverterPage extends StatefulWidget {
   final ThemeMode themeMode;
-  final VoidCallback onToggleTheme;
+  final Locale? locale;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ValueChanged<Locale?> onLocaleChanged;
 
   const ConverterPage({
     super.key,
     required this.themeMode,
-    required this.onToggleTheme,
+    required this.locale,
+    required this.onThemeModeChanged,
+    required this.onLocaleChanged,
   });
 
   @override
@@ -84,9 +101,10 @@ class _ConverterPageState extends State<ConverterPage> {
 
   void _convert() {
     final String input = _inputController.text;
+    final I18n i18n = I18n.of(context);
     if (input.trim().isEmpty) {
       setState(() {
-        _statusMessage = '请输入从 Google 表格复制的文本。';
+        _statusMessage = i18n.msgInputEmpty;
         _outputController.text = '';
       });
       return;
@@ -94,22 +112,21 @@ class _ConverterPageState extends State<ConverterPage> {
 
     if (_looksLikeMarkdownTable(input)) {
       setState(() {
-        _statusMessage = '输入内容已经是 Markdown 格式。';
+        _statusMessage = i18n.msgAlreadyMd;
         _outputController.text = '';
       });
       return;
     }
 
     try {
-      // 核心入口：将剪贴板中的表格文本转换为 Markdown 表格。
       final String markdown = convertGoogleSheetTextToMarkdown(input);
       setState(() {
-        _statusMessage = '转换成功。';
+        _statusMessage = i18n.msgSuccess;
         _outputController.text = markdown;
       });
     } catch (_) {
       setState(() {
-        _statusMessage = '转换失败，请检查输入格式。';
+        _statusMessage = i18n.msgError;
         _outputController.text = '';
       });
     }
@@ -126,9 +143,10 @@ class _ConverterPageState extends State<ConverterPage> {
 
   void _format() {
     final String input = _inputController.text;
+    final I18n i18n = I18n.of(context);
     if (input.trim().isEmpty) {
       setState(() {
-        _statusMessage = '请输入需要格式化的 Markdown 文本。';
+        _statusMessage = i18n.msgMdInputEmpty;
         _outputController.text = '';
       });
       return;
@@ -137,12 +155,12 @@ class _ConverterPageState extends State<ConverterPage> {
     try {
       final String formatted = formatMarkdown(input);
       setState(() {
-        _statusMessage = '格式化成功。';
+        _statusMessage = i18n.msgFormatSuccess;
         _outputController.text = formatted;
       });
     } catch (_) {
       setState(() {
-        _statusMessage = '格式化失败，请检查输入格式。';
+        _statusMessage = i18n.msgFormatError;
         _outputController.text = '';
       });
     }
@@ -150,9 +168,10 @@ class _ConverterPageState extends State<ConverterPage> {
 
   Future<void> _copyOutput() async {
     final String output = _outputController.text;
+    final I18n i18n = I18n.of(context);
     if (output.trim().isEmpty) {
       setState(() {
-        _statusMessage = '没有可复制的内容。';
+        _statusMessage = i18n.msgNoContent;
       });
       return;
     }
@@ -162,21 +181,114 @@ class _ConverterPageState extends State<ConverterPage> {
       return;
     }
     setState(() {
-      _statusMessage = 'Markdown 已复制到剪贴板。';
+      _statusMessage = i18n.msgCopied;
     });
+  }
+
+  void _showThemeDialog() {
+    final I18n i18n = I18n.of(context);
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return SimpleDialog(
+          title: Text(i18n.themeTitle),
+          children: <Widget>[
+            SimpleDialogOption(
+              onPressed: () {
+                widget.onThemeModeChanged(ThemeMode.system);
+                Navigator.pop(dialogContext);
+              },
+              child: Text(i18n.themeSystem),
+            ),
+            SimpleDialogOption(
+              onPressed: () {
+                widget.onThemeModeChanged(ThemeMode.light);
+                Navigator.pop(dialogContext);
+              },
+              child: Text(i18n.themeLight),
+            ),
+            SimpleDialogOption(
+              onPressed: () {
+                widget.onThemeModeChanged(ThemeMode.dark);
+                Navigator.pop(dialogContext);
+              },
+              child: Text(i18n.themeDark),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showLanguageDialog() {
+    final I18n i18n = I18n.of(context);
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return SimpleDialog(
+          title: Text(i18n.langTitle),
+          children: <Widget>[
+            SimpleDialogOption(
+              onPressed: () {
+                widget.onLocaleChanged(null);
+                Navigator.pop(dialogContext);
+              },
+              child: Text(i18n.langFollowSystem),
+            ),
+            SimpleDialogOption(
+              onPressed: () {
+                widget.onLocaleChanged(const Locale('en'));
+                Navigator.pop(dialogContext);
+              },
+              child: Text(i18n.langEn),
+            ),
+            SimpleDialogOption(
+              onPressed: () {
+                widget.onLocaleChanged(const Locale('zh'));
+                Navigator.pop(dialogContext);
+              },
+              child: Text(i18n.langZh),
+            ),
+            SimpleDialogOption(
+              onPressed: () {
+                widget.onLocaleChanged(const Locale('zh', 'Hant'));
+                Navigator.pop(dialogContext);
+              },
+              child: Text(i18n.langZhTw),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  IconData _getThemeIcon() {
+    switch (widget.themeMode) {
+      case ThemeMode.light:
+        return Icons.light_mode;
+      case ThemeMode.dark:
+        return Icons.dark_mode;
+      case ThemeMode.system:
+        return Icons.brightness_auto;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = widget.themeMode == ThemeMode.dark;
+    final I18n i18n = I18n.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Markdown 工具箱'),
+        title: Text(i18n.title),
         actions: <Widget>[
           IconButton(
-            onPressed: widget.onToggleTheme,
-            icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
-            tooltip: isDark ? '切换到亮色模式' : '切换到暗色模式',
+            icon: const Icon(Icons.language),
+            tooltip: i18n.langTitle,
+            onPressed: _showLanguageDialog,
+          ),
+          IconButton(
+            icon: Icon(_getThemeIcon()),
+            tooltip: i18n.themeTitle,
+            onPressed: _showThemeDialog,
           ),
         ],
       ),
@@ -188,14 +300,14 @@ class _ConverterPageState extends State<ConverterPage> {
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: SegmentedButton<ConversionMode>(
-                segments: const <ButtonSegment<ConversionMode>>[
+                segments: <ButtonSegment<ConversionMode>>[
                   ButtonSegment(
                     value: ConversionMode.sheetToMarkdown,
-                    label: Text('表格转Markdown'),
+                    label: Text(i18n.modeSheetToMd),
                   ),
                   ButtonSegment(
                     value: ConversionMode.formatMarkdown,
-                    label: Text('格式化Markdown'),
+                    label: Text(i18n.modeFormatMd),
                   ),
                 ],
                 selected: <ConversionMode>{_mode},
@@ -208,8 +320,8 @@ class _ConverterPageState extends State<ConverterPage> {
             ),
             const SizedBox(height: 12),
             Text(_mode == ConversionMode.sheetToMarkdown
-                ? '输入（Google 表格复制文本）'
-                : '输入（Markdown 文本）'),
+                ? i18n.inputSheetLabel
+                : i18n.inputMdLabel),
             const SizedBox(height: 8),
             Expanded(
               child: TextField(
@@ -220,8 +332,8 @@ class _ConverterPageState extends State<ConverterPage> {
                 decoration: InputDecoration(
                   border: const OutlineInputBorder(),
                   hintText: _mode == ConversionMode.sheetToMarkdown
-                      ? '粘贴包含 Tab 和换行的表格文本'
-                      : '粘贴格式杂乱的 Markdown 文本',
+                      ? i18n.inputSheetHint
+                      : i18n.inputMdHint,
                 ),
               ),
             ),
@@ -232,11 +344,11 @@ class _ConverterPageState extends State<ConverterPage> {
               children: <Widget>[
                 FilledButton(
                   onPressed: _mode == ConversionMode.sheetToMarkdown ? _convert : _format,
-                  child: Text(_mode == ConversionMode.sheetToMarkdown ? '转换' : '格式化'),
+                  child: Text(_mode == ConversionMode.sheetToMarkdown ? i18n.btnConvert : i18n.btnFormat),
                 ),
                 OutlinedButton(
                   onPressed: _copyOutput,
-                  child: const Text('复制结果'),
+                  child: Text(i18n.btnCopy),
                 ),
               ],
             ),
@@ -251,13 +363,13 @@ class _ConverterPageState extends State<ConverterPage> {
             Row(
               children: <Widget>[
                 Text(_mode == ConversionMode.sheetToMarkdown
-                    ? '输出（Markdown 表格）'
-                    : '输出（格式化 Markdown）'),
+                    ? i18n.outputSheetLabel
+                    : i18n.outputMdLabel),
                 const Spacer(),
                 TextButton(
                   onPressed: () => setState(() => _showPreview = false),
                   child: Text(
-                    '源代码',
+                    i18n.srcCode,
                     style: TextStyle(
                       fontWeight: _showPreview ? FontWeight.normal : FontWeight.bold,
                     ),
@@ -266,7 +378,7 @@ class _ConverterPageState extends State<ConverterPage> {
                 TextButton(
                   onPressed: () => setState(() => _showPreview = true),
                   child: Text(
-                    '预览',
+                    i18n.preview,
                     style: TextStyle(
                       fontWeight: _showPreview ? FontWeight.bold : FontWeight.normal,
                     ),
@@ -296,8 +408,8 @@ class _ConverterPageState extends State<ConverterPage> {
                       decoration: InputDecoration(
                         border: const OutlineInputBorder(),
                         hintText: _mode == ConversionMode.sheetToMarkdown
-                            ? '转换结果会显示在这里'
-                            : '格式化结果会显示在这里',
+                            ? i18n.outputSheetHint
+                            : i18n.outputMdHint,
                       ),
                     ),
             ),
