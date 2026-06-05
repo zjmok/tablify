@@ -20,3 +20,6 @@ macos/Flutter/flutter_export_environment.sh
 
 # FVM
 .fvm/
+
+# FVMX Version Cache
+.fvmx/
